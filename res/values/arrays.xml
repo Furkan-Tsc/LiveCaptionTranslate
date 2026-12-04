@@ -5,4 +5,57 @@
         <item>android</item>
         <item>com.android.systemui</item>
     </string-array>
+
+    <string-array name="app_lang_labels">
+        <item>System Default</item>
+        <item>English</item>
+        <item>Türkçe</item>
+    </string-array>
+
+    <string-array name="source_lang_labels">
+        <item>Auto Detect (Online)</item>
+        <item>Turkish (tr)</item>
+        <item>English (en)</item>
+        <item>German (de)</item>
+        <item>French (fr)</item>
+        <item>Spanish (es)</item>
+        <item>Japanese (ja)</item>
+        <item>Korean (ko)</item>
+        <item>Russian (ru)</item>
+        <item>Chinese (zh)</item>
+        <item>Italian (it)</item>
+        <item>Arabic (ar)</item>
+        <item>Portuguese (pt)</item>
+    </string-array>
+
+    <string-array name="target_lang_labels">
+        <item>Turkish (tr)</item>
+        <item>English (en)</item>
+        <item>German (de)</item>
+        <item>French (fr)</item>
+        <item>Spanish (es)</item>
+        <item>Russian (ru)</item>
+        <item>Japanese (ja)</item>
+        <item>Korean (ko)</item>
+        <item>Arabic (ar)</item>
+    </string-array>
+
+    <string-array name="engine_labels">
+        <item>Auto (Google Fast Translate)</item>
+        <item>Online Only (Google)</item>
+        <item>Experimental On-Device (Android Translation API)</item>
+    </string-array>
+
+    <string-array name="display_mode_labels">
+        <item>Translation Only (Compact)</item>
+        <item>Original + Translation (Dual Line)</item>
+    </string-array>
+
+    <string-array name="hide_delay_labels">
+        <item>Off (0s - Stock)</item>
+        <item>3 seconds</item>
+        <item>5 seconds (Recommended)</item>
+        <item>8 seconds</item>
+        <item>10 seconds</item>
+    </string-array>
 </resources>

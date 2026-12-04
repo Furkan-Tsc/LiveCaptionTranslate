@@ -4,10 +4,13 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 
+import java.util.Locale;
+
 public final class PrefsStore {
     public static final String PREFS_NAME = "live_caption_translate_prefs";
 
     public static final String KEY_ENABLED = "enabled";
+    public static final String KEY_APP_LANG = "app_lang";
     public static final String KEY_SOURCE_LANG = "source_lang";
     public static final String KEY_TARGET_LANG = "target_lang";
     public static final String KEY_ENGINE = "engine";
@@ -16,6 +19,10 @@ public final class PrefsStore {
     public static final String KEY_HIDE_DELAY_SEC = "hide_delay_sec";
 
     public static final int DEFAULT_HIDE_DELAY_SEC = 5;
+
+    public static final String APP_LANG_SYSTEM = "system";
+    public static final String APP_LANG_EN = "en";
+    public static final String APP_LANG_TR = "tr";
 
     public static final String ENGINE_AUTO = "auto";
     public static final String ENGINE_ONLINE = "online";
@@ -39,6 +46,14 @@ public final class PrefsStore {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).commit();
     }
 
+    public static String getAppLang(Context context) {
+        return prefs(context).getString(KEY_APP_LANG, APP_LANG_SYSTEM);
+    }
+
+    public static void setAppLang(Context context, String lang) {
+        prefs(context).edit().putString(KEY_APP_LANG, lang == null ? APP_LANG_SYSTEM : lang).commit();
+    }
+
     public static String getSourceLang(Context context) {
         return prefs(context).getString(KEY_SOURCE_LANG, "auto");
     }
@@ -48,7 +63,8 @@ public final class PrefsStore {
     }
 
     public static String getTargetLang(Context context) {
-        return prefs(context).getString(KEY_TARGET_LANG, "tr");
+        String def = "tr".equalsIgnoreCase(Locale.getDefault().getLanguage()) ? "tr" : "en";
+        return prefs(context).getString(KEY_TARGET_LANG, def);
     }
 
     public static void setTargetLang(Context context, String lang) {
@@ -92,6 +108,7 @@ public final class PrefsStore {
     public static Bundle toBundle(Context context) {
         Bundle b = new Bundle();
         b.putBoolean(KEY_ENABLED, isEnabled(context));
+        b.putString(KEY_APP_LANG, getAppLang(context));
         b.putString(KEY_SOURCE_LANG, getSourceLang(context));
         b.putString(KEY_TARGET_LANG, getTargetLang(context));
         b.putString(KEY_ENGINE, getEngine(context));

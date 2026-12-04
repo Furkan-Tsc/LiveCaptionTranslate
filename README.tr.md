@@ -119,33 +119,6 @@ Her iki betik de `KEYSTORE_PATH`, `KEYSTORE_PASS`, `KEY_ALIAS`, `KEY_PASS` ortam
 
 ---
 
-## Depo Yapısı
-
-```text
-LiveCaptionTranslate/
-├── .github/
-│   ├── ISSUE_TEMPLATE/             # Hata ve özellik isteği şablonları
-│   └── workflows/build.yml         # CI APK derleme + tag push ile otomatik Release
-├── assets/xposed_init              # Xposed giriş sınıfı tanımı
-├── res/                            # Metinler, simge ve varsayılan LSPosed kapsamları
-├── src/com/s23u/livecaption/translate/
-│   ├── HookEntry.java              # ASI altyazı, bekleme süresi, AMS & SystemUI IPC kancaları
-│   ├── MainActivity.java           # Modül ayarları ve canlı çeviri test arayüzü
-│   ├── PrefsStore.java             # SharedPreferences ve yapılandırma yardımcıları
-│   ├── TranslateBridgeProvider.java# Ağ çeviri isteklerini yöneten ContentProvider
-│   └── TranslationEngine.java      # HTTP keep-alive çeviri motoru ve LRU önbellek
-├── xposed-stubs/                   # Derleme için minimal Xposed API stub sınıfları
-├── AndroidManifest.xml
-├── build.ps1                       # Taşınabilir Windows derleme betiği
-├── build.sh                        # Taşınabilir Linux/macOS/CI derleme betiği
-├── CHANGELOG.md
-├── LICENSE
-├── README.md
-└── README.tr.md
-```
-
----
-
 ## Gizlilik ve Sorumluluk Reddi
 
 - Google'ın `oemfull` OEM paketlerinde cihaz içi çeviri motoru çıkarıldığı için, modül içinde çeviri **açık olduğu sürece** ekrandaki aktif altyazı metinleri çevrilmek üzere `https://translate.googleapis.com/translate_a/single` uç noktasına gönderilir.

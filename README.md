@@ -145,33 +145,6 @@ Environment variables supported by both scripts: `KEYSTORE_PATH`, `KEYSTORE_PASS
 
 ---
 
-## Repository Structure
-
-```text
-LiveCaptionTranslate/
-├── .github/
-│   ├── ISSUE_TEMPLATE/             # Bug & feature request templates
-│   └── workflows/build.yml         # CI APK build + automatic tag release upload
-├── assets/xposed_init              # Xposed entry point declaration
-├── res/                            # Strings, launcher icon, default LSPosed scopes
-├── src/com/s23u/livecaption/translate/
-│   ├── HookEntry.java              # ASI caption hook, hide grace, AMS & SystemUI IPC
-│   ├── MainActivity.java           # Module settings & live translation tester UI
-│   ├── PrefsStore.java             # SharedPreferences & config bundle helpers
-│   ├── TranslateBridgeProvider.java# Exported ContentProvider bridging network requests
-│   └── TranslationEngine.java      # HTTP keep-alive translator & LRU cache
-├── xposed-stubs/                   # Minimal compile-time Xposed API stubs
-├── AndroidManifest.xml
-├── build.ps1                       # Portable Windows build script
-├── build.sh                        # Portable Linux/macOS/CI build script
-├── CHANGELOG.md
-├── LICENSE
-├── README.md
-└── README.tr.md
-```
-
----
-
 ## Privacy & Disclaimer
 
 - By default, active captions are sent to `https://translate.googleapis.com/translate_a/single` only while the translation toggle is **enabled** inside this module, because Google's `oemfull` OEM build removes the on-device NMT engine (`Optional.empty()`).

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Live Caption Translate</string>
-    <string name="xposed_desc">Adds real-time translation support to Google Live Caption (Android System Intelligence).</string>
-</resources>

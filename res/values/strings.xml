@@ -1,5 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Canlı Altyazı Çeviri</string>
-    <string name="xposed_desc">Google Canlı Altyazı (Android System Intelligence) için gerçek zamanlı çeviri desteği ekler.</string>
+    <string name="app_name">Live Caption Translate</string>
+    <string name="xposed_desc">Adds real-time translation support to Google Live Caption (Android System Intelligence).</string>
+
+    <string name="ui_title">Live Caption Translate</string>
+    <string name="ui_subtitle">Real-time translation module for Google Live Caption (Android System Intelligence)</string>
+
+    <string name="switch_enabled_title">Live Caption Translation</string>
+    <string name="switch_enabled_desc">Translates text inside the Live Caption box in real time</string>
+
+    <string name="switch_chip_title">Quick Toggle Chip in Caption Box</string>
+    <string name="switch_chip_desc">Shows a quick toggle pill in the top-right corner of the caption box (long-press opens settings)</string>
+
+    <string name="label_app_lang">App Language</string>
+    <string name="label_source_lang">Source Language (Spoken)</string>
+    <string name="label_target_lang">Target Language (Translation)</string>
+    <string name="label_engine">Translation Engine</string>
+    <string name="label_display_mode">Caption Display Mode</string>
+    <string name="label_hide_delay">Hold Duration When Media Pauses</string>
+
+    <string name="test_card_title">Live Translation Test</string>
+    <string name="test_default_input">Hello everyone, live caption translation is working now!</string>
+    <string name="test_placeholder">Test result will appear here.</string>
+    <string name="test_button">Test Translation</string>
+    <string name="test_translating">Translating...</string>
+    <string name="test_error_prefix">Error: </string>
+
+    <string name="btn_open_caption_settings">Open Live Caption Settings</string>
+    <string name="ui_tip">Tip: Sentences are translated coherently without mixing languages, and captions remain visible for the selected hold duration when media pauses. Tap the pill inside the caption box to toggle translation, or long-press it to open settings.</string>
 </resources>

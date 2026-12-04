@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="app_lang_labels">
+        <item>Sistem Dili</item>
+        <item>English</item>
+        <item>Türkçe</item>
+    </string-array>
+
+    <string-array name="source_lang_labels">
+        <item>Otomatik Algıla (Online)</item>
+        <item>Türkçe (tr)</item>
+        <item>İngilizce (en)</item>
+        <item>Almanca (de)</item>
+        <item>Fransızca (fr)</item>
+        <item>İspanyolca (es)</item>
+        <item>Japonca (ja)</item>
+        <item>Korece (ko)</item>
+        <item>Rusça (ru)</item>
+        <item>Çince (zh)</item>
+        <item>İtalyanca (it)</item>
+        <item>Arapça (ar)</item>
+        <item>Portekizce (pt)</item>
+    </string-array>
+
+    <string-array name="target_lang_labels">
+        <item>Türkçe (tr)</item>
+        <item>İngilizce (en)</item>
+        <item>Almanca (de)</item>
+        <item>Fransızca (fr)</item>
+        <item>İspanyolca (es)</item>
+        <item>Rusça (ru)</item>
+        <item>Japonca (ja)</item>
+        <item>Korece (ko)</item>
+        <item>Arapça (ar)</item>
+    </string-array>
+
+    <string-array name="engine_labels">
+        <item>Otomatik (Google Hızlı Çeviri)</item>
+        <item>Sadece Online (Google)</item>
+        <item>Deneysel Cihaz İçi (Android Translation API)</item>
+    </string-array>
+
+    <string-array name="display_mode_labels">
+        <item>Sadece Çeviri (Kompakt)</item>
+        <item>Orijinal + Çeviri (Çift Satır)</item>
+    </string-array>
+
+    <string-array name="hide_delay_labels">
+        <item>Kapalı (0 sn - Varsayılan)</item>
+        <item>3 saniye</item>
+        <item>5 saniye (Önerilen)</item>
+        <item>8 saniye</item>
+        <item>10 saniye</item>
+    </string-array>
+</resources>

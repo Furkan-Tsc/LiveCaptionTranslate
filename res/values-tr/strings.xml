@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Canlı Altyazı Çeviri</string>
+    <string name="xposed_desc">Google Canlı Altyazı (Android System Intelligence) için gerçek zamanlı çeviri desteği ekler.</string>
+
+    <string name="ui_title">Canlı Altyazı Çeviri</string>
+    <string name="ui_subtitle">Google Canlı Altyazı (Android System Intelligence) için gerçek zamanlı çeviri modülü</string>
+
+    <string name="switch_enabled_title">Canlı Altyazı Çevirisi</string>
+    <string name="switch_enabled_desc">Altyazı kutusundaki metinleri gerçek zamanlı çevirir</string>
+
+    <string name="switch_chip_title">Altyazı Kutusunda Hızlı Buton</string>
+    <string name="switch_chip_desc">Altyazı kutusunun sağ üstünde aç/kapat hapı gösterir (uzun basma ayarları açar)</string>
+
+    <string name="label_app_lang">Uygulama Dili</string>
+    <string name="label_source_lang">Kaynak Dil (Konuşulan)</string>
+    <string name="label_target_lang">Hedef Dil (Çeviri)</string>
+    <string name="label_engine">Çeviri Motoru</string>
+    <string name="label_display_mode">Altyazı Görünümü</string>
+    <string name="label_hide_delay">Video Durduğunda Bekleme Süresi</string>
+
+    <string name="test_card_title">Canlı Çeviri Testi</string>
+    <string name="test_default_input">Hello everyone, live caption translation is working now!</string>
+    <string name="test_placeholder">Test sonucu burada görünecek.</string>
+    <string name="test_button">Çeviriyi Test Et</string>
+    <string name="test_translating">Çevriliyor...</string>
+    <string name="test_error_prefix">Hata: </string>
+
+    <string name="btn_open_caption_settings">Canlı Altyazı Ayarlarını Aç</string>
+    <string name="ui_tip">İpucu: Cümle bütünlüğü korunarak çeviri yapılır ve video durdurulduğunda seçilen bekleme süresi boyunca altyazı ekranda tutulur. Altyazı kutusundaki hapına tek dokunuş çeviriyi açıp kapatır, uzun basma bu ayarları açar.</string>
+</resources>

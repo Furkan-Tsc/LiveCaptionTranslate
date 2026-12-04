@@ -93,6 +93,7 @@ public final class HookEntry implements IXposedHookLoadPackage {
     private static volatile boolean idsResolved = false;
 
     private static volatile boolean cfgEnabled = true;
+    private static volatile String cfgAppLang = PrefsStore.APP_LANG_SYSTEM;
     private static volatile String cfgSourceLang = "auto";
     private static volatile String cfgTargetLang = "tr";
     private static volatile String cfgEngine = PrefsStore.ENGINE_AUTO;
@@ -608,9 +609,23 @@ public final class HookEntry implements IXposedHookLoadPackage {
         }
     }
 
+    private static boolean isTurkishUi() {
+        if (PrefsStore.APP_LANG_TR.equals(cfgAppLang)) {
+            return true;
+        }
+        if (PrefsStore.APP_LANG_EN.equals(cfgAppLang)) {
+            return false;
+        }
+        return "tr".equalsIgnoreCase(Locale.getDefault().getLanguage());
+    }
+
     private static void styleChip(TextView chip) {
         String tgtUpper = cfgTargetLang == null ? "TR" : cfgTargetLang.toUpperCase(Locale.ROOT);
-        chip.setText(cfgEnabled ? ("\u00c7evir: " + tgtUpper) : "\u00c7evir: Kapal\u0131");
+        if (isTurkishUi()) {
+            chip.setText(cfgEnabled ? ("\u00c7evir: " + tgtUpper) : "\u00c7evir: Kapal\u0131");
+        } else {
+            chip.setText(cfgEnabled ? ("Translate: " + tgtUpper) : "Translate: Off");
+        }
         chip.setTextColor(Color.WHITE);
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(chip.getContext(), 12));
@@ -698,8 +713,13 @@ public final class HookEntry implements IXposedHookLoadPackage {
             }
 
             String tgtUpper = cfgTargetLang == null ? "TR" : cfgTargetLang.toUpperCase(Locale.ROOT);
-            String stateStr = cfgEnabled ? ("A\u00e7\u0131k (" + tgtUpper + ")") : "Kapal\u0131";
-            btn.setText("\ud83c\udf10 Canl\u0131 Altyaz\u0131 \u00c7evirisi: " + stateStr);
+            if (isTurkishUi()) {
+                String stateStr = cfgEnabled ? ("A\u00e7\u0131k (" + tgtUpper + ")") : "Kapal\u0131";
+                btn.setText("\ud83c\udf10 Canl\u0131 Altyaz\u0131 \u00c7evirisi: " + stateStr);
+            } else {
+                String stateStr = cfgEnabled ? ("On (" + tgtUpper + ")") : "Off";
+                btn.setText("\ud83c\udf10 Live Caption Translate: " + stateStr);
+            }
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(act, 22));
             bg.setColor(cfgEnabled ? 0xEE1C7ED6 : 0xEE4B5563);
@@ -801,6 +821,7 @@ public final class HookEntry implements IXposedHookLoadPackage {
             return false;
         }
         boolean e = b.getBoolean(PrefsStore.KEY_ENABLED, cfgEnabled);
+        String appLang = b.getString(PrefsStore.KEY_APP_LANG, cfgAppLang);
         String s = b.getString(PrefsStore.KEY_SOURCE_LANG, cfgSourceLang);
         String t = b.getString(PrefsStore.KEY_TARGET_LANG, cfgTargetLang);
         String eng = b.getString(PrefsStore.KEY_ENGINE, cfgEngine);
@@ -813,10 +834,12 @@ public final class HookEntry implements IXposedHookLoadPackage {
                 || !TextUtils.equals(t, cfgTargetLang)
                 || !TextUtils.equals(eng, cfgEngine);
         boolean modeChanged = !TextUtils.equals(mode, cfgDisplayMode);
+        boolean appLangChanged = !TextUtils.equals(appLang, cfgAppLang);
         boolean changed = (e != cfgEnabled) || langOrEngineChanged
-                || modeChanged || (chip != cfgShowChip) || (hideMs != cfgHideDelayMs);
+                || modeChanged || appLangChanged || (chip != cfgShowChip) || (hideMs != cfgHideDelayMs);
 
         cfgEnabled = e;
+        cfgAppLang = appLang;
         cfgSourceLang = s;
         cfgTargetLang = t;
         cfgEngine = eng;
