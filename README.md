@@ -6,7 +6,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/Furkan-Tsc/LiveCaptionTranslate?label=Release)](https://github.com/Furkan-Tsc/LiveCaptionTranslate/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> 🌍 **Language / Dil:** **English** | [Türkçe (README.tr.md)](README.tr.md)
+> 🌍 **Language / Dil:** **English** | [Türkçe (README.tr.md)](README.tr.md) | [Changelog](CHANGELOG.md)
 
 An Xposed / LSPosed / Vector module that adds **real-time caption translation** directly inside Google's **Live Caption** (`com.google.android.as` — Android System Intelligence) overlay — including **Turkish** and 100+ other languages.
 
@@ -134,6 +134,41 @@ chmod +x build.sh
 Output: `build/LiveCaptionTranslate.apk`
 
 Environment variables supported by both scripts: `KEYSTORE_PATH`, `KEYSTORE_PASS`, `KEY_ALIAS`, `KEY_PASS`. When omitted, a local `build/debug.keystore` is generated automatically (and ignored by Git).
+
+---
+
+## Troubleshooting
+
+- **Module doesn't load in Vector LSPosed (`apk_path=""`):** Reinstall without incremental streaming (`adb install --no-incremental -r LiveCaptionTranslate.apk`).
+- **`SystemUI relay inactive` / Target language stays at default:** Make sure `System Framework (android)` is enabled in LSPosed/Vector scope and you **rebooted once**, OR on Samsung One UI enable `com.android.systemui` in scope and restart both SystemUI and `com.google.android.as`.
+- **Translations stop when screen is idle or switching apps:** Disable battery optimization for `com.s23u.livecaption.translate` (`Unrestricted`) or run `adb shell dumpsys deviceidle whitelist +com.s23u.livecaption.translate`.
+
+---
+
+## Repository Structure
+
+```text
+LiveCaptionTranslate/
+├── .github/
+│   ├── ISSUE_TEMPLATE/             # Bug & feature request templates
+│   └── workflows/build.yml         # CI APK build + automatic tag release upload
+├── assets/xposed_init              # Xposed entry point declaration
+├── res/                            # Strings, launcher icon, default LSPosed scopes
+├── src/com/s23u/livecaption/translate/
+│   ├── HookEntry.java              # ASI caption hook, hide grace, AMS & SystemUI IPC
+│   ├── MainActivity.java           # Module settings & live translation tester UI
+│   ├── PrefsStore.java             # SharedPreferences & config bundle helpers
+│   ├── TranslateBridgeProvider.java# Exported ContentProvider bridging network requests
+│   └── TranslationEngine.java      # HTTP keep-alive translator & LRU cache
+├── xposed-stubs/                   # Minimal compile-time Xposed API stubs
+├── AndroidManifest.xml
+├── build.ps1                       # Portable Windows build script
+├── build.sh                        # Portable Linux/macOS/CI build script
+├── CHANGELOG.md
+├── LICENSE
+├── README.md
+└── README.tr.md
+```
 
 ---
 

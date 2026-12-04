@@ -6,7 +6,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/Furkan-Tsc/LiveCaptionTranslate?label=Release)](https://github.com/Furkan-Tsc/LiveCaptionTranslate/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> 🌍 **Dil / Language:** **Türkçe** | [English (README.md)](README.md)
+> 🌍 **Dil / Language:** **Türkçe** | [English (README.md)](README.md) | [Changelog](CHANGELOG.md)
 
 Google'ın **Canlı Altyazı** (`com.google.android.as` — Android System Intelligence) penceresine **Türkçe** dahil 100+ dilde **gerçek zamanlı çeviri** desteği ekleyen bir Xposed / LSPosed / Vector modülüdür.
 
@@ -108,6 +108,41 @@ chmod +x build.sh
 Çıktı: `build/LiveCaptionTranslate.apk`
 
 Her iki betik de `KEYSTORE_PATH`, `KEYSTORE_PASS`, `KEY_ALIAS`, `KEY_PASS` ortam değişkenlerini destekler. Belirtilmezse otomatik olarak yerel bir `build/debug.keystore` oluşturulur (`.gitignore` tarafından hariç tutulur).
+
+---
+
+## Sorun Giderme
+
+- **Modül Vector LSPosed'da yüklenmiyorsa (`apk_path=""`):** APK'yı incremental mod olmadan kurun (`adb install --no-incremental -r LiveCaptionTranslate.apk`).
+- **`SystemUI relay inactive` / Seçilen hedef dil uygulanmıyorsa:** LSPosed/Vector kapsamında `Sistem Çerçevesi (android)` seçip cihazı **1 kez yeniden başlatın**; veya Samsung One UI'da `com.android.systemui` kapsamını seçip SystemUI ile `com.google.android.as` süreçlerini yeniden başlatın.
+- **Arka planda çeviri duruyorsa:** `com.s23u.livecaption.translate` için pil optimizasyonunu **Kısıtlanmamış** yapın veya `adb shell dumpsys deviceidle whitelist +com.s23u.livecaption.translate` komutunu çalıştırın.
+
+---
+
+## Depo Yapısı
+
+```text
+LiveCaptionTranslate/
+├── .github/
+│   ├── ISSUE_TEMPLATE/             # Hata ve özellik isteği şablonları
+│   └── workflows/build.yml         # CI APK derleme + tag push ile otomatik Release
+├── assets/xposed_init              # Xposed giriş sınıfı tanımı
+├── res/                            # Metinler, simge ve varsayılan LSPosed kapsamları
+├── src/com/s23u/livecaption/translate/
+│   ├── HookEntry.java              # ASI altyazı, bekleme süresi, AMS & SystemUI IPC kancaları
+│   ├── MainActivity.java           # Modül ayarları ve canlı çeviri test arayüzü
+│   ├── PrefsStore.java             # SharedPreferences ve yapılandırma yardımcıları
+│   ├── TranslateBridgeProvider.java# Ağ çeviri isteklerini yöneten ContentProvider
+│   └── TranslationEngine.java      # HTTP keep-alive çeviri motoru ve LRU önbellek
+├── xposed-stubs/                   # Derleme için minimal Xposed API stub sınıfları
+├── AndroidManifest.xml
+├── build.ps1                       # Taşınabilir Windows derleme betiği
+├── build.sh                        # Taşınabilir Linux/macOS/CI derleme betiği
+├── CHANGELOG.md
+├── LICENSE
+├── README.md
+└── README.tr.md
+```
 
 ---
 
