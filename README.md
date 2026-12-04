@@ -3,7 +3,7 @@
 [![Android 13-16](https://img.shields.io/badge/Android-13%20%E2%80%93%2016-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![LSPosed / Vector](https://img.shields.io/badge/LSPosed%20%2F%20Vector-API%2082%2B-blue)](https://github.com/LSPosed)
 [![Build APK](https://github.com/Furkan-Tsc/LiveCaptionTranslate/actions/workflows/build.yml/badge.svg)](https://github.com/Furkan-Tsc/LiveCaptionTranslate/actions/workflows/build.yml)
-[![Latest Release](https://img.shields.io/github/v/release/Furkan-Tsc/LiveCaptionTranslate?label=Release)](https://github.com/Furkan-Tsc/LiveCaptionTranslate/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/Furkan-Tsc/LiveCaptionTranslate?label=Release)](https://github.com/Furkan-Tsc/LiveCaptionTranslate/releases/tag/v1.0.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > 🌍 **Language / Dil:** **English** | [Türkçe (README.tr.md)](README.tr.md) | [Changelog](CHANGELOG.md)
