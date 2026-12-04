@@ -26,6 +26,7 @@ import android.view.ViewParent;
 import android.view.ViewPropertyAnimator;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import android.widget.RelativeLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -86,6 +87,7 @@ public final class HookEntry implements IXposedHookLoadPackage {
     private static final WeakHashMap<ViewPropertyAnimator, WeakReference<View>> ANIMATOR_TO_ROOT = new WeakHashMap<>();
 
     private static volatile int captionsTextId = 0;
+    private static volatile int captionsMainContainerId = 0;
     private static volatile int captionsBoxId = 0;
     private static volatile int captionsScrollId = 0;
     private static volatile boolean idsResolved = false;
@@ -497,6 +499,7 @@ public final class HookEntry implements IXposedHookLoadPackage {
             if ("captions_text".equals(entry)) {
                 captionsTextId = id;
                 String pkg = res.getResourcePackageName(id);
+                captionsMainContainerId = res.getIdentifier("captions_box_main_container", "id", pkg);
                 captionsBoxId = res.getIdentifier("captions_box", "id", pkg);
                 captionsScrollId = res.getIdentifier("captions_scroll_view", "id", pkg);
                 idsResolved = true;
@@ -507,10 +510,29 @@ public final class HookEntry implements IXposedHookLoadPackage {
         return false;
     }
 
+    private static ViewGroup findOverlayContainer(TextView captionsTv) {
+        ViewGroup box = findAncestorById(captionsTv, captionsMainContainerId, "captions_box_main_container");
+        if (box instanceof RelativeLayout || box instanceof FrameLayout) {
+            return box;
+        }
+        box = findAncestorById(captionsTv, captionsBoxId, "captions_box");
+        if (box instanceof RelativeLayout || box instanceof FrameLayout) {
+            return box;
+        }
+        ViewParent p = captionsTv.getParent();
+        while (p instanceof View) {
+            if (p instanceof RelativeLayout || p instanceof FrameLayout) {
+                return (ViewGroup) p;
+            }
+            p = p.getParent();
+        }
+        return null;
+    }
+
     private static void ensureOverlayChip(final TextView captionsTv) {
         try {
-            ViewGroup box = findAncestorById(captionsTv, captionsBoxId, "captions_box");
-            if (!(box instanceof FrameLayout)) {
+            ViewGroup box = findOverlayContainer(captionsTv);
+            if (box == null) {
                 return;
             }
             final Context appCtx = captionsTv.getContext().getApplicationContext();
@@ -524,25 +546,41 @@ public final class HookEntry implements IXposedHookLoadPackage {
             if (existing instanceof TextView) {
                 existing.setVisibility(View.VISIBLE);
                 styleChip((TextView) existing);
+                existing.bringToFront();
                 return;
             }
 
             final TextView chip = new TextView(captionsTv.getContext());
             chip.setTag(CHIP_TAG);
+            chip.setClickable(true);
+            chip.setFocusable(false);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
             chip.setTypeface(Typeface.DEFAULT_BOLD);
             int padH = dp(captionsTv.getContext(), 9);
             int padV = dp(captionsTv.getContext(), 3);
             chip.setPadding(padH, padV, padH, padV);
-            chip.setElevation(dp(captionsTv.getContext(), 4));
+            chip.setElevation(dp(captionsTv.getContext(), 8));
             styleChip(chip);
 
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.END);
-            lp.topMargin = dp(captionsTv.getContext(), 3);
-            lp.setMarginEnd(dp(captionsTv.getContext(), 4));
+            ViewGroup.LayoutParams lp;
+            if (box instanceof RelativeLayout) {
+                RelativeLayout.LayoutParams rlp = new RelativeLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                rlp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+                rlp.addRule(RelativeLayout.ALIGN_PARENT_END);
+                rlp.topMargin = dp(captionsTv.getContext(), 2);
+                rlp.setMarginEnd(dp(captionsTv.getContext(), 2));
+                lp = rlp;
+            } else {
+                FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Gravity.TOP | Gravity.END);
+                flp.topMargin = dp(captionsTv.getContext(), 3);
+                flp.setMarginEnd(dp(captionsTv.getContext(), 4));
+                lp = flp;
+            }
 
             chip.setOnClickListener(v -> worker().execute(() -> {
                 Bundle res = callBridge(appCtx, TranslateBridgeProvider.METHOD_TOGGLE_ENABLED, null);
@@ -563,6 +601,8 @@ public final class HookEntry implements IXposedHookLoadPackage {
             });
 
             box.addView(chip, lp);
+            chip.bringToFront();
+            XposedBridge.log(TAG + "Overlay chip attached to " + box.getClass().getSimpleName());
         } catch (Throwable t) {
             XposedBridge.log(TAG + "ensureOverlayChip error: " + t);
         }
