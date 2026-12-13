@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.2 — 2026-12-13
+
+- **Fix non-Samsung ROM compatibility (HyperOS, Pixel, AOSP, etc.) (Fixes #1):** match package names across all `String` arguments in `ActivityManagerService.validateAssociationAllowedLocked(String pkg1, int uid1, String pkg2, int uid2)` instead of hardcoded indices `args[2]` / `args[3]` so the universal `system_server` (`android`) `<allow-association>` bypass works on all Android ROMs.
+- **Clearer IPC bridge diagnostics:** detect when Samsung's `PluginLockProvider` relay authority is unavailable on non-Samsung ROMs instead of repeating raw `Unknown authority` errors.
+
+## v1.0.1 — 2026-12-05
+
+- **Full English & Turkish localization:** added complete English default resources, Turkish translations, and an in-app language switcher (`System` / `English` / `Türkçe`).
+- **Documentation & release badge fixes:** updated README release badge links and bilingual documentation.
+
 ## v1.0.0 — 2026-12-05
 
 - **Real-time Google Live Caption translation overlay:** hooks `captions_text` inside `com.google.android.as:captions` (media & calls).

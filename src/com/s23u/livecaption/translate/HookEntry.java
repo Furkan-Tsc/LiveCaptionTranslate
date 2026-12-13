@@ -103,6 +103,8 @@ public final class HookEntry implements IXposedHookLoadPackage {
     private static volatile long lastConfigFetchMs = 0L;
     private static volatile boolean configLoadedOnce = false;
     private static volatile boolean directBlocked = false;
+    private static volatile boolean relayUnavailable = false;
+    private static volatile boolean loggedAmsAllowOnce = false;
     private static volatile long lastErrLogMs = 0L;
     private static volatile long lastTxLogMs = 0L;
     private static volatile long lastHoldLogMs = 0L;
@@ -160,14 +162,27 @@ public final class HookEntry implements IXposedHookLoadPackage {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) {
                             Object[] args = param.args;
-                            if (args == null || args.length < 4) {
+                            if (args == null || args.length < 2) {
                                 return;
                             }
-                            Object p1 = args[2];
-                            Object p2 = args[3];
-                            if ((TARGET_PKG.equals(p1) && MODULE_PKG.equals(p2))
-                                    || (MODULE_PKG.equals(p1) && TARGET_PKG.equals(p2))) {
+                            boolean hasTarget = false;
+                            boolean hasModule = false;
+                            for (Object arg : args) {
+                                if (arg instanceof String) {
+                                    if (TARGET_PKG.equals(arg)) {
+                                        hasTarget = true;
+                                    } else if (MODULE_PKG.equals(arg)) {
+                                        hasModule = true;
+                                    }
+                                }
+                            }
+                            if (hasTarget && hasModule) {
                                 param.setResult(Boolean.TRUE);
+                                if (!loggedAmsAllowOnce) {
+                                    loggedAmsAllowOnce = true;
+                                    XposedBridge.log(TAG + "AMS.validateAssociationAllowedLocked allowed IPC between "
+                                            + TARGET_PKG + " and " + MODULE_PKG);
+                                }
                             }
                         }
                     });
@@ -792,6 +807,13 @@ public final class HookEntry implements IXposedHookLoadPackage {
             }
         }
 
+        if (relayUnavailable) {
+            if (directBlocked) {
+                logErrRateLimited("Direct IPC blocked by <allow-association> and Samsung SystemUI relay is unavailable on this ROM; enable System Framework [android] in LSPosed/Vector scope and reboot");
+            }
+            return null;
+        }
+
         // Tier 2: Samsung One UI zero-reboot fallback via SystemUI PluginLockProvider relay
         try {
             Bundle res = appCtx.getContentResolver().call(RELAY_URI, RELAY_METHOD, op, extras);
@@ -802,7 +824,14 @@ public final class HookEntry implements IXposedHookLoadPackage {
             }
             return res;
         } catch (Throwable t) {
-            logErrRateLimited("callBridge error (" + op + "): " + t);
+            if (t instanceof IllegalArgumentException
+                    && t.getMessage() != null
+                    && t.getMessage().contains("Unknown authority")) {
+                relayUnavailable = true;
+                logErrRateLimited("Direct IPC failed and Samsung SystemUI relay is unavailable on this ROM (enable System Framework [android] in LSPosed/Vector scope and reboot): " + t);
+            } else {
+                logErrRateLimited("callBridge error (" + op + "): " + t);
+            }
             return null;
         }
     }
