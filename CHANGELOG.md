@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.3 — 2026-12-17
+
+- **Harden `TranslateBridgeProvider` caller checks:** verify `Binder.getCallingUid()` (allowing only `com.google.android.as`, `com.android.systemui`, own UID, and root/system/shell) and declare `<queries>` in `AndroidManifest.xml`.
+- **Offload translation from Binder thread:** run `TranslationEngine.translate(...)` on a bounded daemon worker pool with `Binder.clearCallingIdentity()` and an `8s` timeout.
+- **Persistent CI release signing:** configure GitHub Actions signing via GitHub Secrets keystore so future releases support seamless in-place upgrades.
+
 ## v1.0.2 — 2026-12-13
 
 - **Fix non-Samsung ROM compatibility (HyperOS, Pixel, AOSP, etc.) (Fixes #1):** match package names across all `String` arguments in `ActivityManagerService.validateAssociationAllowedLocked(String pkg1, int uid1, String pkg2, int uid2)` instead of hardcoded indices `args[2]` / `args[3]` so the universal `system_server` (`android`) `<allow-association>` bypass works on all Android ROMs.
