@@ -9,18 +9,15 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Process;
+import android.os.ResultReceiver;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.ThreadFactory;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class TranslateBridgeProvider extends ContentProvider {
@@ -34,12 +31,13 @@ public final class TranslateBridgeProvider extends ContentProvider {
 
     public static final String EXTRA_TEXT = "text";
     public static final String EXTRA_OK = "ok";
+    public static final String EXTRA_ASYNC = "async";
+    public static final String EXTRA_RESULT_RECEIVER = "result_receiver";
     public static final String EXTRA_TRANSLATED = "translated";
     public static final String EXTRA_ENGINE_USED = "engine_used";
     public static final String EXTRA_LATENCY_MS = "latency_ms";
     public static final String EXTRA_ERROR = "error";
 
-    private static final long TRANSLATE_TIMEOUT_MS = 8000L;
     private static final Set<String> ALLOWED_CALLER_PACKAGES = Collections.unmodifiableSet(
             new HashSet<>(Arrays.asList(
                     "com.google.android.as",
@@ -94,6 +92,18 @@ public final class TranslateBridgeProvider extends ContentProvider {
         return out;
     }
 
+    private static Bundle toResultBundle(TranslationEngine.Result res) {
+        Bundle out = new Bundle();
+        out.putBoolean(EXTRA_OK, res.ok);
+        out.putString(EXTRA_TRANSLATED, res.translated);
+        out.putString(EXTRA_ENGINE_USED, res.engineUsed);
+        out.putLong(EXTRA_LATENCY_MS, res.latencyMs);
+        if (res.error != null) {
+            out.putString(EXTRA_ERROR, res.error);
+        }
+        return out;
+    }
+
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
         Context context = getContext();
@@ -140,6 +150,9 @@ public final class TranslateBridgeProvider extends ContentProvider {
 
         if (METHOD_TRANSLATE.equals(method)) {
             final String text = extras != null ? extras.getString(EXTRA_TEXT, arg) : arg;
+            final ResultReceiver receiver = extras != null
+                    ? extras.getParcelable(EXTRA_RESULT_RECEIVER, ResultReceiver.class)
+                    : null;
             final long token = Binder.clearCallingIdentity();
             try {
                 final String src = extras != null && extras.containsKey(PrefsStore.KEY_SOURCE_LANG)
@@ -152,32 +165,28 @@ public final class TranslateBridgeProvider extends ContentProvider {
                         ? extras.getString(PrefsStore.KEY_ENGINE)
                         : PrefsStore.getEngine(appContext);
 
-                Future<TranslationEngine.Result> future = TRANSLATE_EXEC.submit(
-                        () -> TranslationEngine.translate(appContext, text, src, tgt, eng));
-                TranslationEngine.Result res;
-                try {
-                    res = future.get(TRANSLATE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-                } catch (TimeoutException te) {
-                    future.cancel(true);
-                    return errorBundle("Translation timed out");
-                } catch (InterruptedException ie) {
-                    future.cancel(true);
-                    Thread.currentThread().interrupt();
-                    return errorBundle("Translation interrupted");
-                } catch (ExecutionException ee) {
-                    Throwable cause = ee.getCause() != null ? ee.getCause() : ee;
-                    return errorBundle("Translation failed: " + cause);
+                if (receiver != null) {
+                    // Truly non-blocking: release Binder thread immediately and push result via ResultReceiver.
+                    TRANSLATE_EXEC.execute(() -> {
+                        Bundle resultBundle;
+                        try {
+                            resultBundle = toResultBundle(TranslationEngine.translate(appContext, text, src, tgt, eng));
+                        } catch (Throwable t) {
+                            resultBundle = errorBundle("Translation failed: " + t);
+                        }
+                        try {
+                            receiver.send(resultBundle.getBoolean(EXTRA_OK, false) ? 0 : -1, resultBundle);
+                        } catch (Throwable ignored) {
+                        }
+                    });
+                    Bundle ack = new Bundle();
+                    ack.putBoolean(EXTRA_OK, true);
+                    ack.putBoolean(EXTRA_ASYNC, true);
+                    return ack;
                 }
 
-                Bundle out = new Bundle();
-                out.putBoolean(EXTRA_OK, res.ok);
-                out.putString(EXTRA_TRANSLATED, res.translated);
-                out.putString(EXTRA_ENGINE_USED, res.engineUsed);
-                out.putLong(EXTRA_LATENCY_MS, res.latencyMs);
-                if (res.error != null) {
-                    out.putString(EXTRA_ERROR, res.error);
-                }
-                return out;
+                // Synchronous fallback only when caller omits EXTRA_RESULT_RECEIVER.
+                return toResultBundle(TranslationEngine.translate(appContext, text, src, tgt, eng));
             } finally {
                 Binder.restoreCallingIdentity(token);
             }

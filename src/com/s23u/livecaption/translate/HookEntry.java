@@ -13,6 +13,8 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Parcel;
+import android.os.ResultReceiver;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -39,11 +41,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -1101,14 +1105,65 @@ public final class HookEntry implements IXposedHookLoadPackage {
         }
     }
 
+    private static ResultReceiver toIpcReceiver(ResultReceiver local) {
+        // Re-parcel through bootclasspath ResultReceiver so SystemUI relay avoids ClassNotFoundException.
+        Parcel parcel = Parcel.obtain();
+        try {
+            local.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            return ResultReceiver.CREATOR.createFromParcel(parcel);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
     private static Bundle callTranslateSingle(
             Context appCtx, String text, String reqSource, String reqTarget, String reqEngine) {
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicReference<Bundle> resultRef = new AtomicReference<>();
+        final ResultReceiver localReceiver = new ResultReceiver(null) {
+            @Override
+            protected void onReceiveResult(int resultCode, Bundle resultData) {
+                resultRef.set(resultData);
+                latch.countDown();
+            }
+        };
+
         Bundle extras = new Bundle();
         extras.putString(TranslateBridgeProvider.EXTRA_TEXT, text);
         extras.putString(PrefsStore.KEY_SOURCE_LANG, reqSource);
         extras.putString(PrefsStore.KEY_TARGET_LANG, reqTarget);
         extras.putString(PrefsStore.KEY_ENGINE, reqEngine);
-        return callBridge(appCtx, TranslateBridgeProvider.METHOD_TRANSLATE, extras);
+        extras.putParcelable(TranslateBridgeProvider.EXTRA_RESULT_RECEIVER, toIpcReceiver(localReceiver));
+
+        Bundle ack = callBridge(appCtx, TranslateBridgeProvider.METHOD_TRANSLATE, extras);
+        if (ack == null || !ack.getBoolean(TranslateBridgeProvider.EXTRA_ASYNC, false)) {
+            return ack;
+        }
+
+        try {
+            if (!latch.await(8000L, TimeUnit.MILLISECONDS)) {
+                Bundle err = new Bundle();
+                err.putBoolean(TranslateBridgeProvider.EXTRA_OK, false);
+                err.putString(TranslateBridgeProvider.EXTRA_ERROR, "Translation timed out");
+                return err;
+            }
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            Bundle err = new Bundle();
+            err.putBoolean(TranslateBridgeProvider.EXTRA_OK, false);
+            err.putString(TranslateBridgeProvider.EXTRA_ERROR, "Translation interrupted");
+            return err;
+        }
+
+        Bundle result = resultRef.get();
+        if (result == null) {
+            Bundle err = new Bundle();
+            err.putBoolean(TranslateBridgeProvider.EXTRA_OK, false);
+            err.putString(TranslateBridgeProvider.EXTRA_ERROR, "Empty async translation result");
+            return err;
+        }
+        return result;
     }
 
     private static void logTxRateLimited(String reqSource, String reqTarget, Bundle res) {
