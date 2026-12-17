@@ -26,8 +26,31 @@ jobs:
           java-version: '17'
 
       - name: Build APK
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_PASS: ${{ secrets.SIGNING_KEYSTORE_PASS }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASS: ${{ secrets.SIGNING_KEY_PASS }}
         run: |
+          trap 'rm -f "$RUNNER_TEMP/release.jks"' EXIT
           chmod +x build.sh
+          if [[ -n "${SIGNING_KEYSTORE_BASE64:-}" ]]; then
+            if [[ -z "${SIGNING_KEYSTORE_PASS:-}" || -z "${SIGNING_KEY_ALIAS:-}" || -z "${SIGNING_KEY_PASS:-}" ]]; then
+              echo "Error: SIGNING_KEYSTORE_PASS, SIGNING_KEY_ALIAS, and SIGNING_KEY_PASS must all be set when SIGNING_KEYSTORE_BASE64 is configured." >&2
+              exit 1
+            fi
+            printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/release.jks"
+            export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+            export KEYSTORE_PASS="$SIGNING_KEYSTORE_PASS"
+            export KEY_ALIAS="$SIGNING_KEY_ALIAS"
+            export KEY_PASS="$SIGNING_KEY_PASS"
+            echo "Using release signing keystore from GitHub Secrets."
+          elif [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+            echo "Error: Release signing secrets (SIGNING_KEYSTORE_BASE64, SIGNING_KEYSTORE_PASS, SIGNING_KEY_ALIAS, SIGNING_KEY_PASS) are required for tagged releases to preserve APK upgrade compatibility." >&2
+            exit 1
+          else
+            echo "Warning: Release signing secrets not available; using ephemeral debug keystore for non-release build." >&2
+          fi
           ./build.sh
 
       - name: Upload APK artifact

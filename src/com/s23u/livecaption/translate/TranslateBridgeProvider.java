@@ -3,9 +3,25 @@ package com.s23u.livecaption.translate;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Bundle;
+import android.os.Process;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class TranslateBridgeProvider extends ContentProvider {
     public static final String AUTHORITY = "com.s23u.livecaption.translate.provider";
@@ -23,64 +39,151 @@ public final class TranslateBridgeProvider extends ContentProvider {
     public static final String EXTRA_LATENCY_MS = "latency_ms";
     public static final String EXTRA_ERROR = "error";
 
+    private static final long TRANSLATE_TIMEOUT_MS = 8000L;
+    private static final Set<String> ALLOWED_CALLER_PACKAGES = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList(
+                    "com.google.android.as",
+                    "com.android.systemui",
+                    "com.s23u.livecaption.translate"
+            )));
+
+    private static final ExecutorService TRANSLATE_EXEC = Executors.newFixedThreadPool(4, new ThreadFactory() {
+        private final AtomicInteger seq = new AtomicInteger(1);
+
+        @Override
+        public Thread newThread(Runnable r) {
+            Thread t = new Thread(r, "lct-translate-worker-" + seq.getAndIncrement());
+            t.setDaemon(true);
+            return t;
+        }
+    });
+
     @Override
     public boolean onCreate() {
         return true;
+    }
+
+    private static boolean isCallerAuthorized(Context context) {
+        int callingUid = Binder.getCallingUid();
+        if (callingUid == Process.myUid()
+                || callingUid == Process.ROOT_UID
+                || callingUid == Process.SYSTEM_UID
+                || callingUid == Process.SHELL_UID) {
+            return true;
+        }
+        PackageManager pm = context.getPackageManager();
+        if (pm == null) {
+            return false;
+        }
+        String[] pkgs = pm.getPackagesForUid(callingUid);
+        if (pkgs == null) {
+            return false;
+        }
+        for (String pkg : pkgs) {
+            if (ALLOWED_CALLER_PACKAGES.contains(pkg)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Bundle errorBundle(String message) {
+        Bundle out = new Bundle();
+        out.putBoolean(EXTRA_OK, false);
+        out.putString(EXTRA_ERROR, message);
+        return out;
     }
 
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
         Context context = getContext();
         if (context == null) {
-            Bundle err = new Bundle();
-            err.putBoolean(EXTRA_OK, false);
-            err.putString(EXTRA_ERROR, "Context is null");
-            return err;
+            return errorBundle("Context is null");
+        }
+        if (!isCallerAuthorized(context)) {
+            throw new SecurityException("Unauthorized caller UID: " + Binder.getCallingUid());
         }
 
+        final Context appContext = context.getApplicationContext() != null
+                ? context.getApplicationContext()
+                : context;
+
         if (METHOD_GET_CONFIG.equals(method)) {
-            return PrefsStore.toBundle(context);
+            long token = Binder.clearCallingIdentity();
+            try {
+                return PrefsStore.toBundle(appContext);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
         }
 
         if (METHOD_TOGGLE_ENABLED.equals(method)) {
-            return PrefsStore.toggleEnabled(context);
+            long token = Binder.clearCallingIdentity();
+            try {
+                return PrefsStore.toggleEnabled(appContext);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
         }
 
         if (METHOD_CLEAR_CACHE.equals(method)) {
-            TranslationEngine.clearCache();
-            Bundle out = new Bundle();
-            out.putBoolean(EXTRA_OK, true);
-            return out;
+            long token = Binder.clearCallingIdentity();
+            try {
+                TranslationEngine.clearCache();
+                Bundle out = new Bundle();
+                out.putBoolean(EXTRA_OK, true);
+                return out;
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
         }
 
         if (METHOD_TRANSLATE.equals(method)) {
-            String text = extras != null ? extras.getString(EXTRA_TEXT, arg) : arg;
-            String src = extras != null && extras.containsKey(PrefsStore.KEY_SOURCE_LANG)
-                    ? extras.getString(PrefsStore.KEY_SOURCE_LANG)
-                    : PrefsStore.getSourceLang(context);
-            String tgt = extras != null && extras.containsKey(PrefsStore.KEY_TARGET_LANG)
-                    ? extras.getString(PrefsStore.KEY_TARGET_LANG)
-                    : PrefsStore.getTargetLang(context);
-            String eng = extras != null && extras.containsKey(PrefsStore.KEY_ENGINE)
-                    ? extras.getString(PrefsStore.KEY_ENGINE)
-                    : PrefsStore.getEngine(context);
+            final String text = extras != null ? extras.getString(EXTRA_TEXT, arg) : arg;
+            final long token = Binder.clearCallingIdentity();
+            try {
+                final String src = extras != null && extras.containsKey(PrefsStore.KEY_SOURCE_LANG)
+                        ? extras.getString(PrefsStore.KEY_SOURCE_LANG)
+                        : PrefsStore.getSourceLang(appContext);
+                final String tgt = extras != null && extras.containsKey(PrefsStore.KEY_TARGET_LANG)
+                        ? extras.getString(PrefsStore.KEY_TARGET_LANG)
+                        : PrefsStore.getTargetLang(appContext);
+                final String eng = extras != null && extras.containsKey(PrefsStore.KEY_ENGINE)
+                        ? extras.getString(PrefsStore.KEY_ENGINE)
+                        : PrefsStore.getEngine(appContext);
 
-            TranslationEngine.Result res = TranslationEngine.translate(context, text, src, tgt, eng);
-            Bundle out = new Bundle();
-            out.putBoolean(EXTRA_OK, res.ok);
-            out.putString(EXTRA_TRANSLATED, res.translated);
-            out.putString(EXTRA_ENGINE_USED, res.engineUsed);
-            out.putLong(EXTRA_LATENCY_MS, res.latencyMs);
-            if (res.error != null) {
-                out.putString(EXTRA_ERROR, res.error);
+                Future<TranslationEngine.Result> future = TRANSLATE_EXEC.submit(
+                        () -> TranslationEngine.translate(appContext, text, src, tgt, eng));
+                TranslationEngine.Result res;
+                try {
+                    res = future.get(TRANSLATE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                } catch (TimeoutException te) {
+                    future.cancel(true);
+                    return errorBundle("Translation timed out");
+                } catch (InterruptedException ie) {
+                    future.cancel(true);
+                    Thread.currentThread().interrupt();
+                    return errorBundle("Translation interrupted");
+                } catch (ExecutionException ee) {
+                    Throwable cause = ee.getCause() != null ? ee.getCause() : ee;
+                    return errorBundle("Translation failed: " + cause);
+                }
+
+                Bundle out = new Bundle();
+                out.putBoolean(EXTRA_OK, res.ok);
+                out.putString(EXTRA_TRANSLATED, res.translated);
+                out.putString(EXTRA_ENGINE_USED, res.engineUsed);
+                out.putLong(EXTRA_LATENCY_MS, res.latencyMs);
+                if (res.error != null) {
+                    out.putString(EXTRA_ERROR, res.error);
+                }
+                return out;
+            } finally {
+                Binder.restoreCallingIdentity(token);
             }
-            return out;
         }
 
-        Bundle out = new Bundle();
-        out.putBoolean(EXTRA_OK, false);
-        out.putString(EXTRA_ERROR, "Unknown method: " + method);
-        return out;
+        return errorBundle("Unknown method: " + method);
     }
 
     @Override
